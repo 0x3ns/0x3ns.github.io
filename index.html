@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>0x3ns — Security Projects &amp; SOC Lab Archive</title>
+  <meta name="description" content="Offensive and defensive security projects, lab investigations, and technical write-ups with a Security Analyst (SOC) focus.">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('0x3ns_theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+        var savedLang = localStorage.getItem('0x3ns_lang');
+        if (savedLang === 'pt' || savedLang === 'en') {
+          document.documentElement.lang = savedLang === 'pt' ? 'pt-BR' : 'en';
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content" data-i18n="skipToContent">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="0x3ns home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-handle">0x3ns</span>
+        <span class="brand-slash" aria-hidden="true">/</span>
+        <span class="brand-context">security</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#projects" data-i18n="nav.projects">Projects</a>
+        <a href="#focus" data-i18n="nav.focus">Focus</a>
+        <a href="#contact" data-i18n="nav.contact">Contact</a>
+        <a id="nav-github-link" href="https://github.com/0x3ns" target="_blank" rel="noopener noreferrer">
+          <span>GitHub</span>
+          <span class="ext-arrow" aria-hidden="true">&#8599;</span>
+        </a>
+      </nav>
+
+      <div class="header-controls">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="pt" aria-pressed="false">PT</button>
+        </div>
+
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch to light theme" title="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true">
+            <circle cx="9" cy="9" r="3.2"/>
+            <path d="M9 1.75v1.75M9 14.5v1.75M1.75 9H3.5M14.5 9h1.75M3.87 3.87l1.24 1.24M12.89 12.89l1.24 1.24M14.13 3.87l-1.24 1.24M5.11 12.89l-1.24 1.24"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true">
+            <path d="M14.8 10.9A6.25 6.25 0 0 1 7.1 3.2a6.25 6.25 0 1 0 7.7 7.7Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Block 1: Hero -->
+    <section class="section hero-section" aria-labelledby="hero-heading">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-main">
+            <p class="eyebrow">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              <span data-i18n="hero.eyebrow">SECURITY ANALYST (SOC) FOCUS · OFFENSIVE &amp; DEFENSIVE</span>
+            </p>
+            <h1 id="hero-heading" class="hero-title" data-i18n="hero.headline">
+              Hands-on security labs, packet investigations, and Active Directory architecture notes.
+            </h1>
+            <p class="hero-lead" data-i18n="hero.lead">
+              Studying how offensive TTPs work under the hood to improve alert triage, network forensics, and defensive detection engineering.
+            </p>
+            <div class="hero-actions">
+              <a href="#projects" class="btn btn-primary">
+                <span data-i18n="hero.primaryCta">Explore Projects</span>
+                <span aria-hidden="true">&#8595;</span>
+              </a>
+              <a id="hero-github-link" href="https://github.com/0x3ns" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+                <span data-i18n="hero.secondaryCta">GitHub Profile</span>
+                <span aria-hidden="true">&#8599;</span>
+              </a>
+            </div>
+          </div>
+
+          <aside class="hero-meta" aria-label="Active study tracks">
+            <div class="meta-label" data-i18n="hero.focusLabel">Active Tracks</div>
+            <ul class="track-list" id="hero-tracks"></ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Block 2: Projects -->
+    <section class="section projects-section" id="projects" aria-labelledby="projects-heading">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-heading-group">
+            <span class="section-index" data-i18n="projects.index">01</span>
+            <div>
+              <h2 id="projects-heading" class="section-title" data-i18n="projects.title">Projects &amp; Lab Archive</h2>
+              <p class="section-subtitle" data-i18n="projects.subtitle">
+                Select any entry to inspect scope, tools, MITRE ATT&amp;CK context, and SOC defensive takeaways.
+              </p>
+            </div>
+          </div>
+          <div class="entry-count" id="project-count" aria-live="polite"></div>
+        </div>
+
+        <div class="toolbar">
+          <div class="filter-bar" id="filter-bar" role="tablist" aria-label="Filter projects by domain">
+            <button type="button" class="filter-btn is-active" role="tab" aria-selected="true" data-filter="all" data-i18n="projects.filters.all">All</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" data-filter="defensive" data-i18n="projects.filters.defensive">Defensive / SOC</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" data-filter="offensive" data-i18n="projects.filters.offensive">Offensive</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" data-filter="network" data-i18n="projects.filters.network">Network / Forensics</button>
+          </div>
+
+          <label class="search-field">
+            <span class="sr-only" data-i18n="projects.searchLabel">Filter projects</span>
+            <svg class="search-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.75"/>
+              <path d="M10.75 10.75L14 14" stroke-linecap="square"/>
+            </svg>
+            <input
+              type="search"
+              id="project-search"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Search tool, topic, or ATT&CK"
+            >
+            <kbd class="kbd-hint" aria-hidden="true">/</kbd>
+          </label>
+        </div>
+
+        <div class="project-table-head" aria-hidden="true">
+          <span data-i18n="projects.columns.id">ID</span>
+          <span data-i18n="projects.columns.project">Project / Lab</span>
+          <span data-i18n="projects.columns.domain">Domain &amp; Tools</span>
+          <span data-i18n="projects.columns.meta">Source</span>
+        </div>
+
+        <div class="project-list" id="project-list" role="list"></div>
+      </div>
+    </section>
+
+    <!-- Block 3: Focus & Tooling -->
+    <section class="section focus-section" id="focus" aria-labelledby="focus-heading">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-heading-group">
+            <span class="section-index" data-i18n="focus.index">02</span>
+            <div>
+              <h2 id="focus-heading" class="section-title" data-i18n="focus.title">Capabilities &amp; SOC Focus</h2>
+              <p class="section-subtitle" data-i18n="focus.subtitle">
+                Bridging offensive mechanics with defensive visibility across identity, endpoints, and network traffic.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="focus-grid" id="focus-grid"></div>
+      </div>
+    </section>
+
+    <!-- Block 4: Contact -->
+    <section class="section contact-section" id="contact" aria-labelledby="contact-heading">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-heading-group">
+            <span class="section-index" data-i18n="contact.index">03</span>
+            <div>
+              <h2 id="contact-heading" class="section-title" data-i18n="contact.title">Contact &amp; Channels</h2>
+              <p class="section-subtitle contact-lead" data-i18n="contact.lead">
+                Open to Security Analyst (SOC) opportunities, lab collaborations, and technical exchanges on Windows, Active Directory, and network forensics.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="contact-grid" id="contact-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <span class="footer-brand">0x3ns</span>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <span data-i18n="footer.note">Static HTML, CSS &amp; ES Modules · Built for clarity and speed.</span>
+      </div>
+      <a id="footer-github-link" class="footer-link" href="https://github.com/0x3ns" target="_blank" rel="noopener noreferrer" data-i18n="footer.source">
+        github.com/0x3ns
+      </a>
+    </div>
+  </footer>
+
+  <!-- Slide-over Project Dossier Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside
+    class="drawer"
+    id="project-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-title"
+    aria-hidden="true"
+    tabindex="-1"
+  >
+    <div class="drawer-header">
+      <div class="drawer-header-meta">
+        <span class="drawer-code" id="drawer-code">01</span>
+        <span class="status-pill" id="drawer-status"></span>
+      </div>
+      <button type="button" class="icon-btn drawer-close" id="drawer-close" aria-label="Close dossier">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true">
+          <path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body" id="drawer-body"></div>
+
+    <div class="drawer-footer" id="drawer-footer"></div>
+  </aside>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Active Directory Fundamentals: Domains, Authentication, Group Policy and Trusts — 0x3ns</title>
+  <meta name="description" content="A structured introduction to Windows Active Directory: domain components, Kerberos and NetNTLM authentication, OUs, delegation, Group Policy and cross-forest trusts, based on the TryHackMe room Windows AD Basics.">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('0x3ns_theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body id="top">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html" aria-label="0x3ns home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-handle">0x3ns</span>
+        <span class="brand-slash" aria-hidden="true">/</span>
+        <span class="brand-context">write-up</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../index.html#projects" data-ui="navProjects">Projects</a>
+        <a href="../index.html#focus" data-ui="navFocus">Focus</a>
+        <a href="../index.html#contact" data-ui="navContact">Contact</a>
+        <a href="https://github.com/0x3ns" target="_blank" rel="noopener noreferrer">
+          <span>GitHub</span>
+          <span class="ext-arrow" aria-hidden="true">&#8599;</span>
+        </a>
+      </nav>
+
+      <div class="header-controls">
+        <div class="lang-switch" role="group" aria-label="Interface language">
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="pt" aria-pressed="false">PT</button>
+        </div>
+
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch to light theme" title="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true">
+            <circle cx="9" cy="9" r="3.2"/>
+            <path d="M9 1.75v1.75M9 14.5v1.75M1.75 9H3.5M14.5 9h1.75M3.87 3.87l1.24 1.24M12.89 12.89l1.24 1.24M14.13 3.87l-1.24 1.24M5.11 12.89l-1.24 1.24"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true">
+            <path d="M14.8 10.9A6.25 6.25 0 0 1 7.1 3.2a6.25 6.25 0 1 0 7.7 7.7Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="reading-progress" aria-hidden="true">
+    <div class="reading-progress-bar" id="reading-progress-bar"></div>
+  </div>
+
+  <main class="article-shell">
+    <div class="container">
+      <a class="article-back" href="../index.html#projects">
+        <span aria-hidden="true">&larr;</span>
+        <span data-ui="backToProjects">Back to projects</span>
+      </a>
+
+      <div class="article-layout">
+        <article class="article-content">
+          <header class="article-header">
+            <div class="article-eyebrow">
+              <span>ENTRY // 02</span>
+              <span class="status-pill status-pill--published">Published</span>
+            </div>
+            <h1 class="article-title">
+              Active Directory Fundamentals: Domains, Authentication, Group Policy and Trusts
+            </h1>
+            <div class="article-meta-bar">
+              <span>TryHackMe &middot; Windows AD Basics</span>
+              <span>2026-10</span>
+              <span>~15 min read</span>
+            </div>
+            <div class="article-tags">
+              <span class="tag tag--domain">Offensive</span>
+              <span class="tag tag--domain">Defensive / SOC</span>
+              <span class="tag">Active Directory</span>
+              <span class="tag">Kerberos</span>
+              <span class="tag">NetNTLM</span>
+              <span class="tag">Group Policy</span>
+              <span class="tag">SYSVOL</span>
+            </div>
+          </header>
+
+          <div class="prose">
+            <p>
+              Active Directory (AD) is the identity and management backbone of most corporate Windows
+              networks. Understanding how it is structured, and how it authenticates users and distributes
+              configuration, is a prerequisite for both administering these environments and assessing their
+              security. This article documents the concepts and procedures covered in the TryHackMe room
+              <em>Windows AD Basics</em>. In the lab, the learner takes the role of a new administrator who must
+              create a child domain, join a server to it, apply Group Policy, and establish trust with an
+              external forest.
+            </p>
+            <p>
+              The write-up is organised conceptually rather than task by task. Lab credentials and flags are
+              intentionally omitted; the goal is to explain <em>what</em> each component does and <em>why</em> it is
+              configured the way it is.
+            </p>
+
+            <!-- 1 -->
+            <h2 id="why">Why Windows domains exist</h2>
+            <p>
+              In a network of five computers, each machine can be configured by hand. At 157 computers and
+              320 users across four offices, that approach no longer scales: every account, policy and support
+              action would have to be repeated on every device. A <strong>Windows domain</strong> solves this by
+              centralising the administration of users, computers and policies in a single directory,
+              <strong>Active Directory</strong>. The server that hosts this directory and answers authentication
+              requests is a <strong>Domain Controller (DC)</strong>.
+            </p>
+            <p>The two principal benefits are:</p>
+            <ul>
+              <li><strong>Centralised identity management.</strong> An account created once in AD is valid across the whole network; credentials are verified by the DC rather than stored on each workstation.</li>
+              <li><strong>Centralised policy management.</strong> Security settings, such as restricting access to the Control Panel or removing local administrator rights, are defined once and enforced on every targeted user or computer.</li>
+            </ul>
+            <p>
+              University and corporate logins illustrate this well: the same username and password work on any
+              machine because each logon is forwarded to AD, and the same directory is what prevents students
+              from changing system settings on shared computers.
+            </p>
+
+            <!-- 2 -->
+            <h2 id="objects">Core AD objects</h2>
+            <p>
+              The <strong>Active Directory Domain Service (AD DS)</strong> acts as a catalogue of every
+              <em>object</em> on the network: users, computers, groups, printers, shares and more. Three object
+              types are fundamental, and the first three below are <strong>security principals</strong>, meaning
+              they can be authenticated and granted permissions over resources.
+            </p>
+
+            <h3>Users</h3>
+            <p>User accounts represent two kinds of entity:</p>
+            <ul>
+              <li><strong>People</strong>, such as employees who need network access.</li>
+              <li><strong>Services</strong>, such as IIS or MSSQL. Every service must run under an identity; service accounts should hold only the privileges that service requires.</li>
+            </ul>
+
+            <h3>Machines</h3>
+            <p>
+              When a computer joins the domain, a <strong>machine account</strong> is created for it. Machine
+              accounts are named after the host with a trailing dollar sign, so a computer called
+              <code>ROOTDC</code> has the account <code>ROOTDC$</code>. The account is a local administrator on its own
+              host, and its password is long (typically 120 random characters) and rotated automatically, so it is
+              not intended for interactive use. As with any credential, however, possession of the secret is
+              sufficient to authenticate with it.
+            </p>
+
+            <h3>Security groups</h3>
+            <p>
+              Groups collect users, computers and other groups so that permissions can be assigned once and
+              inherited by every member. Several privileged groups exist by default:
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Group</th><th>Purpose</th></tr></thead>
+                <tbody>
+                  <tr><td>Domain Admins</td><td>Full administrative control of the domain, including its DCs.</td></tr>
+                  <tr><td>Server Operators</td><td>Administer Domain Controllers; cannot change administrative group memberships.</td></tr>
+                  <tr><td>Backup Operators</td><td>Read any file regardless of its permissions, for backup purposes.</td></tr>
+                  <tr><td>Account Operators</td><td>Create or modify most accounts in the domain.</td></tr>
+                  <tr><td>Domain Users</td><td>All user accounts in the domain.</td></tr>
+                  <tr><td>Domain Computers</td><td>All computer accounts in the domain.</td></tr>
+                  <tr><td>Domain Controllers</td><td>All DCs in the domain.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              Membership of the privileged groups should be kept minimal and audited, because each one grants
+              capabilities that extend well beyond its apparent role. Backup Operators, for example, can bypass
+              file permissions entirely.
+            </p>
+
+            <!-- 3 -->
+            <h2 id="ou-vs-groups">Organizational Units vs. security groups</h2>
+            <p>
+              Objects are managed through <strong>Active Directory Users and Computers</strong> (ADUC). Within it,
+              <strong>Organizational Units (OUs)</strong> are container objects used to classify users and
+              computers, typically mirroring the business structure (IT, Sales, Marketing and so on). A new domain
+              also contains several default containers:
+            </p>
+            <ul>
+              <li><code>Builtin</code>: default groups available to any Windows host.</li>
+              <li><code>Computers</code>: the default location for newly joined machines.</li>
+              <li><code>Domain Controllers</code>: the default OU holding DCs.</li>
+              <li><code>Users</code>: default domain-wide users and groups.</li>
+              <li><code>Managed Service Accounts</code>: accounts used by services.</li>
+            </ul>
+            <figure>
+              <img src="../img/winadbasics/t03_01.png" alt="Active Directory Users and Computers console showing the domain hierarchy" loading="lazy">
+              <figcaption>Active Directory Users and Computers, listing the domain&rsquo;s OUs and default containers</figcaption>
+            </figure>
+            <p>
+              OUs and security groups both classify objects, but they serve different purposes and are frequently
+              confused:
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Attribute</th><th>Organizational Unit</th><th>Security group</th></tr></thead>
+                <tbody>
+                  <tr><td>Primary use</td><td>Applying policy (Group Policy) and delegating administration</td><td>Granting permissions on resources (shares, printers, local admin rights)</td></tr>
+                  <tr><td>Membership</td><td>An object resides in exactly one OU</td><td>An object may belong to many groups</td></tr>
+                  <tr><td>Is a security principal</td><td>No</td><td>Yes</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              A single user can only sit in one OU because applying two competing sets of policy to one account
+              would be ambiguous. The same user can nevertheless belong to many groups, which is what allows
+              access to multiple resources.
+            </p>
+
+            <!-- 4 -->
+            <h2 id="authn">Authentication: Kerberos and NetNTLM</h2>
+            <p>
+              All domain credentials are stored on the Domain Controllers, so every service that accepts domain
+              credentials must ultimately ask a DC to validate them. Two protocols are used. <strong>Kerberos</strong>
+              is the default in modern domains. <strong>NetNTLM</strong> is a legacy challenge-response protocol
+              retained for compatibility; it is considered obsolete, yet it is still enabled in most networks.
+            </p>
+
+            <h3>Kerberos</h3>
+            <p>
+              Kerberos is ticket based. A ticket is proof of an earlier authentication, so the user does not
+              need to present a password to every service. The Key Distribution Center (KDC), a service normally
+              running on the DC, issues the tickets.
+            </p>
+            <ol>
+              <li>
+                <strong>Obtaining a Ticket Granting Ticket (TGT).</strong> The client sends its username and a
+                timestamp encrypted with a key derived from the user&rsquo;s password to the KDC. If valid, the KDC
+                returns a <strong>TGT</strong> and a <strong>session key</strong>. The TGT is encrypted with the key of
+                the <code>krbtgt</code> account, so the user cannot read or alter it. It contains a copy of the session
+                key, which means the KDC does not need to store it.
+              </li>
+              <li>
+                <strong>Requesting a service ticket (TGS).</strong> To reach a specific service, the client sends
+                the TGT, a timestamp encrypted with the session key, and the <strong>Service Principal Name (SPN)</strong>
+                identifying the service and server. The KDC replies with a <strong>TGS</strong> ticket and a service
+                session key. The TGS is encrypted with a key derived from the service owner&rsquo;s password hash
+                (the account the service runs as).
+              </li>
+              <li>
+                <strong>Accessing the service.</strong> The client presents the TGS to the service, which decrypts
+                it with its own account&rsquo;s key and validates the service session key.
+              </li>
+            </ol>
+            <figure>
+              <img src="../img/winadbasics/t04_01.png" alt="Kerberos step one: the client requests a TGT from the KDC" loading="lazy">
+              <figcaption>Step 1: requesting a TGT from the KDC</figcaption>
+            </figure>
+            <figure>
+              <img src="../img/winadbasics/t04_02.png" alt="Kerberos step two: the client presents the TGT and SPN to obtain a TGS" loading="lazy">
+              <figcaption>Step 2: exchanging the TGT for a service ticket</figcaption>
+            </figure>
+            <figure>
+              <img src="../img/winadbasics/t04_03.png" alt="Kerberos step three: the client presents the TGS to the service" loading="lazy">
+              <figcaption>Step 3: presenting the TGS to the target service</figcaption>
+            </figure>
+
+            <div class="callout callout--warn">
+              <span class="callout-label">Security Note</span>
+              <p>
+                The details of ticket encryption are what make several well-known attacks possible. Because a TGS
+                is encrypted with the service account&rsquo;s key, a weak service-account password can be attacked
+                offline once a ticket is obtained (Kerberoasting), and compromise of the <code>krbtgt</code> key allows
+                forged TGTs. These topics are outside the scope of this room but follow directly from the
+                mechanics above.
+              </p>
+            </div>
+
+            <h3>NetNTLM</h3>
+            <p>NetNTLM authenticates through a challenge-response exchange:</p>
+            <ol>
+              <li>The client requests access to a server.</li>
+              <li>The server generates a random challenge and sends it to the client.</li>
+              <li>The client combines the challenge with its NTLM password hash (and other data) to produce a response, and returns it.</li>
+              <li>The server forwards the challenge and response to the Domain Controller.</li>
+              <li>The DC recalculates the response using the stored hash and compares the two values.</li>
+              <li>The result (allow or deny) is passed back to the server and then to the client.</li>
+            </ol>
+            <figure>
+              <img src="../img/winadbasics/t04_04.png" alt="Sequence diagram of NetNTLM challenge-response between client, server and domain controller" loading="lazy">
+              <figcaption>NetNTLM challenge-response flow</figcaption>
+            </figure>
+            <p>
+              The password itself is never sent across the network. For <em>local</em> accounts the server can
+              validate the response itself against its local SAM database, so the domain controller is not
+              involved. Note, however, that the NTLM hash is effectively the credential in this protocol: anyone
+              who holds it can compute valid responses, which is why NTLM is a recurring target in
+              pass-the-hash and relay attacks.
+            </p>
+
+            <!-- 5 -->
+            <h2 id="structure">Trees, forests and trusts</h2>
+            <p>
+              A single domain is sufficient for a small organisation, but growth, mergers and administrative
+              boundaries often require more.
+            </p>
+
+            <h3>Trees</h3>
+            <p>
+              Domains that share a contiguous namespace form a <strong>tree</strong>. If <code>thm.loc</code> adds a
+              banking division, a child domain <code>tbm.thm.loc</code> can be created for it, and regional
+              subdivisions such as <code>us.tbm.thm.loc</code> and <code>uk.tbm.thm.loc</code> can follow. Each domain
+              has its own DCs, users and computers, and the banking IT team can administer banking resources
+              without holding any rights in the parent domain.
+            </p>
+            <figure>
+              <img src="../img/winadbasics/t05_02.png" alt="A tree of domains: thm.loc with child domain tbm.thm.loc and regional grandchildren" loading="lazy">
+              <figcaption>A domain tree sharing the <code>thm.loc</code> namespace</figcaption>
+            </figure>
+            <p>
+              Introducing multiple domains also introduces the <strong>Enterprise Admins</strong> group, whose
+              members hold administrative rights across every domain in the forest, whereas each domain&rsquo;s
+              Domain Admins govern only their own domain.
+            </p>
+
+            <h3>Forests</h3>
+            <p>
+              Trees with <em>different</em> namespaces, such as <code>thm.loc</code> and a partner organisation&rsquo;s
+              <code>tvm.loc</code>, are separate trees. A collection of one or more trees is a
+              <strong>forest</strong>, which is the outermost security boundary in Active Directory.
+            </p>
+            <figure>
+              <img src="../img/winadbasics/t05_03.png" alt="Two domain trees with different namespaces joined into a forest" loading="lazy">
+              <figcaption>Trees with different namespaces within a forest</figcaption>
+            </figure>
+
+            <h3>Trust relationships</h3>
+            <p>
+              A <strong>trust relationship</strong> allows an account from one domain to be authorised on
+              resources in another. In a <strong>one-way trust</strong>, if Domain AAA trusts Domain BBB, users in BBB
+              can be granted access to resources in AAA. The trust direction is therefore opposite to the access
+              direction. A <strong>two-way trust</strong> permits this in both directions, and domains within the
+              same tree or forest are joined by two-way transitive trusts by default.
+            </p>
+            <figure>
+              <img src="../img/winadbasics/t05_04.png" alt="One-way trust: Domain AAA trusts Domain BBB, so BBB users can access AAA resources" loading="lazy">
+              <figcaption>Trust direction is opposite to access direction</figcaption>
+            </figure>
+            <div class="callout callout--note">
+              <span class="callout-label">Note</span>
+              <p>
+                A trust does not grant access by itself. It only makes cross-domain authorisation <em>possible</em>;
+                administrators must still explicitly permit specific accounts or groups on specific resources.
+              </p>
+            </div>
+
+            <!-- 6 -->
+            <h2 id="child-domain">Creating a child domain</h2>
+            <p>
+              The lab&rsquo;s first practical task is to promote a standalone server to a Domain Controller for a
+              new child domain, <code>tbm.thm.loc</code>, under the existing <code>thm.loc</code> parent. The provided
+              PowerShell script performs four preparatory steps and then the promotion itself:
+            </p>
+            <ol>
+              <li><strong>DNS.</strong> The server&rsquo;s DNS is pointed at the parent DC. Active Directory depends on DNS to locate domain controllers, so the server cannot find the parent domain without it.</li>
+              <li><strong>Administrator password.</strong> The local Administrator becomes the new domain&rsquo;s Administrator after promotion, so its password must be set beforehand. A separate Directory Services Restore Mode (safe mode) password is also defined.</li>
+              <li><strong>Parent credentials.</strong> Creating a child domain requires rights in the parent, so a credential object for a parent-domain administrator is built.</li>
+              <li><strong>Required roles.</strong> The AD DS role and management tools must be installed. In this lab they are pre-installed.</li>
+            </ol>
+            <p>The promotion uses the <code>Install-ADDSDomain</code> cmdlet:</p>
+            <div class="code-block">
+              <div class="code-block-head">
+                <span>PowerShell</span>
+                <button type="button" class="copy-inline-btn code-copy-btn" data-ui="copy">Copy</button>
+              </div>
+<pre><code><span class="c"># Simplified from the lab script; values are placeholders</span>
+Import-Module ADDSDeployment
+Install-ADDSDomain `
+    -Credential $parentCredentials `
+    -ParentDomainName "thm.loc" `
+    -NewDomainName "tbm" `
+    -NewDomainNetbiosName "TBM" `
+    -SafeModeAdministratorPassword $safeModePassword `
+    -CreateDnsDelegation:$true `
+    -InstallDns:$true `
+    -DatabasePath "C:\Windows\NTDS" `
+    -NoRebootOnCompletion:$true `
+    -Force:$true</code></pre>
+            </div>
+            <p>
+              <code>-CreateDnsDelegation</code> registers the new zone with the parent DNS, and
+              <code>-InstallDns</code> installs DNS on the new DC. After promotion the server must be restarted, and
+              it can take several minutes after the reboot for policies to apply and for the new domain
+              credentials to be accepted.
+            </p>
+            <div class="callout callout--warn">
+              <span class="callout-label">Operational Hygiene</span>
+              <p>
+                The lab script stores passwords as plain-text strings for convenience. In production, secrets
+                should be requested interactively (<code>Read-Host -AsSecureString</code>) or retrieved from a vault,
+                never embedded in scripts.
+              </p>
+            </div>
+
+            <!-- 7 -->
+            <h2 id="delegation">Delegation of control</h2>
+            <p>
+              Not every administrative task requires a Domain Admin. <strong>Delegation</strong> grants a user or
+              group specific permissions over a particular OU. The most common example is allowing help-desk staff
+              to reset passwords for ordinary users. In the TryBankMe domain, members of the <em>Tech Support</em>
+              group are given that right over the <em>Bankers</em> OU:
+            </p>
+            <ol>
+              <li>Enable <em>Advanced Features</em> in the ADUC View menu to expose additional containers and object properties.</li>
+              <li>Right-click the <code>Bankers</code> OU and choose <strong>Delegate Control</strong>.</li>
+              <li>Select the <em>Tech Support</em> group.</li>
+              <li>Choose the task <em>Reset user passwords and force password change at next logon</em>, then finish the wizard.</li>
+            </ol>
+            <figure>
+              <img src="../img/winadbasics/t07_03.png" alt="Context menu on the Bankers OU with the Delegate Control option" loading="lazy">
+              <figcaption>Delegating control from the OU context menu</figcaption>
+            </figure>
+            <p>
+              Delegation adds entries to the OU&rsquo;s access control list. Following the principle of least
+              privilege, this is preferable to adding support staff to a high-privilege group, since their rights
+              are limited to the intended OU and task. Custom tasks allow still finer control over which
+              attributes and object types are affected.
+            </p>
+
+            <!-- 8 -->
+            <h2 id="join">Joining a computer to the domain</h2>
+            <p>
+              To bring a new server (<code>Server1</code>) under AD management, its DNS is again pointed at the
+              domain&rsquo;s DC, and it is joined using credentials of an account authorised to add computers:
+            </p>
+            <div class="code-block">
+              <div class="code-block-head">
+                <span>PowerShell</span>
+                <button type="button" class="copy-inline-btn code-copy-btn" data-ui="copy">Copy</button>
+              </div>
+<pre><code>$cred = Get-Credential <span class="c"># an account permitted to join computers</span>
+Add-Computer -DomainName "tbm.thm.loc" -Credential $cred
+Restart-Computer -Force</code></pre>
+            </div>
+            <p>
+              The credential requirement is a deliberate control: if anyone could enrol machines, an attacker
+              could register rogue hosts in the directory. After the reboot, users sign in with domain accounts
+              rather than the local Administrator. A <code>Server1$</code> machine account is created in the
+              <code>Computers</code> container.
+            </p>
+
+            <!-- 9 -->
+            <h2 id="computers">Organising computer objects</h2>
+            <p>
+              By default every joined computer, except Domain Controllers, lands in the <code>Computers</code>
+              container. Because policy differs by device role, it is good practice to split them into
+              dedicated OUs:
+            </p>
+            <ul>
+              <li><strong>Workstations</strong>: the devices users work on daily. A privileged account should never log on to one.</li>
+              <li><strong>Servers</strong>: machines providing services to users or other servers.</li>
+              <li><strong>Domain Controllers</strong>: hold the password hashes for every account in the domain and are the most sensitive systems in the network.</li>
+            </ul>
+            <figure>
+              <img src="../img/winadbasics/t09_02.png" alt="ADUC showing the Servers OU containing FILE-SERVER, SERVER1 and WEB-SERVER" loading="lazy">
+              <figcaption>Servers moved into their own OU</figcaption>
+            </figure>
+            <div class="callout callout--note">
+              <span class="callout-label">Note</span>
+              <p>
+                The default <code>Computers</code> object is a <em>container</em>, not an OU, so Group Policy cannot be
+                linked to it. This is a further reason to relocate machines into purpose-built OUs.
+              </p>
+            </div>
+
+            <!-- 10 -->
+            <h2 id="gpo">Group Policy</h2>
+            <p>
+              <strong>Group Policy Objects (GPOs)</strong> are collections of settings applied to users and
+              computers. They are created and edited in the <strong>Group Policy Management</strong> console. A GPO
+              has no effect until it is <em>linked</em> to a site, domain or OU, and it applies to that container
+              and everything beneath it. For instance, the <em>Default Domain Policy</em> is linked at the domain
+              root and therefore also affects the <code>Bankers</code> OU, while the <em>Default Domain Controllers
+              Policy</em> is linked only to the Domain Controllers OU.
+            </p>
+            <figure>
+              <img src="../img/winadbasics/t10_03.png" alt="Group Policy Management showing the Default Domain Policy linked to tbm.thm.loc" loading="lazy">
+              <figcaption>The scope tab shows where a GPO is linked</figcaption>
+            </figure>
+            <ul>
+              <li><strong>Scope</strong> lists the links and any <em>security filtering</em>. By default a GPO applies to the <em>Authenticated Users</em> group, i.e. everyone, but filtering can narrow it.</li>
+              <li><strong>Settings</strong> displays the configured values, split into <em>Computer Configuration</em> and <em>User Configuration</em>.</li>
+            </ul>
+
+            <h3>Example: local administrators on servers</h3>
+            <p>
+              The business requirement is that members of the <em>Product Admins</em> group can administer every
+              server. The steps were:
+            </p>
+            <ol>
+              <li>Right-click the <code>Servers</code> OU and select <strong>Create a GPO in this domain, and Link it here</strong>.</li>
+              <li>Edit the new GPO and open <em>Computer Configuration &rarr; Policies &rarr; Windows Settings &rarr; Security Settings &rarr; Restricted Groups</em>.</li>
+              <li>Add <code>Product Admins</code> and configure it as a member of the local <code>Administrators</code> group.</li>
+            </ol>
+            <figure>
+              <img src="../img/winadbasics/t10_09.png" alt="Group Policy editor showing TBM\Product Admins as a member of Administrators under Restricted Groups" loading="lazy">
+              <figcaption>Restricted Groups entry: Product Admins is a member of Administrators</figcaption>
+            </figure>
+
+            <h3>Distribution and refresh</h3>
+            <p>
+              GPOs are distributed through the <strong>SYSVOL</strong> network share on each Domain Controller
+              (<code>C:\Windows\SYSVOL\sysvol\</code>). Clients refresh policy periodically, roughly every 90
+              minutes with a random offset, and so a change can take up to a couple of hours to reach every
+              machine. A refresh can be forced on a specific computer:
+            </p>
+            <div class="code-block">
+              <div class="code-block-head">
+                <span>CMD / PowerShell</span>
+                <button type="button" class="copy-inline-btn code-copy-btn" data-ui="copy">Copy</button>
+              </div>
+<pre><code>gpupdate /force</code></pre>
+            </div>
+            <p>
+              Verification in the lab consisted of signing in to Server1 as a member of Product Admins, which
+              is only permitted once the policy has taken effect.
+            </p>
+
+            <!-- 11 -->
+            <h2 id="forest-trust">Establishing a forest trust</h2>
+            <p>
+              The final scenario introduces a partner, TryVendorMe (<code>tvm.loc</code>), which lives in a
+              <em>separate forest</em>. For staff in either organisation to use the other&rsquo;s resources, a trust
+              must first exist between the forests. It is created from <strong>Active Directory Domains and
+              Trusts</strong> on the TVM domain controller:
+            </p>
+            <ol>
+              <li>Open the domain properties, select the <em>Trusts</em> tab and choose <strong>New Trust</strong>.</li>
+              <li>Enter the remote domain name (<code>thm.loc</code>) and choose the <strong>Forest trust</strong> type.</li>
+              <li>Select <strong>Two-way</strong>, since access is required in both directions.</li>
+              <li>Create the trust for <em>both this domain and the specified domain</em>, supplying administrative credentials for the remote side.</li>
+              <li>Choose <strong>Forest-wide authentication</strong> for each side, then confirm both the outgoing and incoming trusts.</li>
+            </ol>
+            <figure>
+              <img src="../img/winadbasics/t11_11.png" alt="New Trust Wizard completion screen reporting the trust was created and confirmed" loading="lazy">
+              <figcaption>Trust created and confirmed, with name routing for <code>*.thm.loc</code></figcaption>
+            </figure>
+            <div class="callout callout--warn">
+              <span class="callout-label">Trust Scope Warning</span>
+              <p>
+                Forest-wide authentication lets any authenticated user in the trusted forest reach resources
+                in the trusting forest, provided the resource permissions allow it. <em>Selective authentication</em>
+                is the more restrictive option: it requires access to be granted explicitly per server. It is
+                generally preferred when the other organisation is not fully trusted.
+              </p>
+            </div>
+
+            <h3>Granting cross-forest access</h3>
+            <p>
+              With the trust in place, a user from one forest can be added to a group in the other. On the TVM DC,
+              the TryHackMe account <code>THM\Claire</code> is added to the <em>Server Admins</em> group, using the
+              <code>DOMAIN\user</code> form so that AD searches the correct domain. Claire can then authenticate to
+              Server2 with her own THM credentials. AD records such accounts as <em>foreign security principals</em>
+              in the local domain.
+            </p>
+
+            <h3>Transitivity across the forest</h3>
+            <p>
+              A subtler result follows from the structure covered earlier. Since <code>tbm.thm.loc</code> is a child
+              of <code>thm.loc</code>, the two-way trust between <code>tvm.loc</code> and <code>thm.loc</code> extends to
+              the child as well. The lab demonstrates the consequence by adding <code>tvm\alice.king</code> to the
+              <em>Product Admins</em> group in <code>tbm.thm.loc</code>:
+            </p>
+            <ol>
+              <li><code>alice.king</code> is managed in <code>tvm.loc</code>.</li>
+              <li>A two-way trust exists between the <code>tvm.loc</code> and <code>thm.loc</code> forests, and <code>tbm.thm.loc</code> sits inside the latter.</li>
+              <li>This permits <code>alice.king</code> to be added to <em>Product Admins</em>, a group managed in <code>tbm.thm.loc</code>.</li>
+              <li>The GPO applied to the <code>Servers</code> OU makes <em>Product Admins</em> local administrators on every server.</li>
+              <li>Therefore <code>alice.king</code> now holds local administrator rights on <code>Server1</code>.</li>
+            </ol>
+            <p>
+              The chain shows how permissions compose across components, and why trusts, group membership and
+              GPOs must be reviewed together. A seemingly modest change in one place can confer broad access in another.
+            </p>
+
+            <!-- security -->
+            <h2 id="security">Security observations</h2>
+            <p>The room is introductory, but several themes recur and are worth noting for defensive and offensive work alike:</p>
+            <ul>
+              <li><strong>Least privilege.</strong> Use delegation and narrowly scoped groups instead of Domain Admin membership.</li>
+              <li><strong>Tiering.</strong> Keep privileged accounts off workstations; treat Domain Controllers as the most sensitive assets.</li>
+              <li><strong>Legacy protocols.</strong> NetNTLM remains enabled in many environments and should be restricted or disabled where feasible.</li>
+              <li><strong>Trust hygiene.</strong> Review trusts regularly and prefer selective authentication for external partners.</li>
+              <li><strong>Effective permissions.</strong> Audit how group nesting, cross-domain membership and GPOs combine, since the result is often broader than any single setting suggests.</li>
+            </ul>
+
+            <!-- summary -->
+            <h2 id="summary">Summary and further study</h2>
+            <p>
+              Active Directory centralises identity and policy for Windows networks. Objects (users, computers,
+              groups) are organised in OUs for policy and delegation and in groups for access control; Kerberos and
+              NetNTLM authenticate them against Domain Controllers; domains are arranged into trees and forests
+              and connected through trusts; and Group Policy, delivered via SYSVOL, enforces configuration at scale.
+              Mastery of these basics underpins everything from hardening a domain to understanding common AD
+              attack paths.
+            </p>
+            <p>
+              Suggested next steps on TryHackMe are the <em>Active Directory Hardening</em> room for the defensive
+              view and the <em>Compromising Active Directory</em> module for the offensive view.
+            </p>
+
+            <hr>
+            <p class="article-footnote">
+              Based on the TryHackMe room &ldquo;Windows AD Basics&rdquo;. Diagrams and screenshots are taken from the
+              lab environment. Content is provided for educational purposes.
+            </p>
+          </div>
+
+          <div class="article-bottom-nav">
+            <a class="btn btn-secondary" href="../index.html#projects">
+              <span aria-hidden="true">&larr;</span>
+              <span data-ui="allProjects">All projects &amp; labs</span>
+            </a>
+            <a class="btn btn-secondary" href="#top">
+              <span data-ui="backTop">Back to top</span>
+              <span aria-hidden="true">&uarr;</span>
+            </a>
+          </div>
+        </article>
+
+        <aside class="article-toc" aria-label="Table of contents">
+          <h2 class="article-toc-title" data-ui="contents">Contents</h2>
+          <ol>
+            <li><a href="#why">Why Windows domains exist</a></li>
+            <li><a href="#objects">Core AD objects</a></li>
+            <li><a href="#ou-vs-groups">OUs vs. security groups</a></li>
+            <li><a href="#authn">Kerberos and NetNTLM</a></li>
+            <li><a href="#structure">Trees, forests and trusts</a></li>
+            <li><a href="#child-domain">Creating a child domain</a></li>
+            <li><a href="#delegation">Delegation of control</a></li>
+            <li><a href="#join">Joining a computer</a></li>
+            <li><a href="#computers">Organising computers</a></li>
+            <li><a href="#gpo">Group Policy</a></li>
+            <li><a href="#forest-trust">Forest trusts</a></li>
+            <li><a href="#security">Security observations</a></li>
+            <li><a href="#summary">Summary and further study</a></li>
+          </ol>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <span class="footer-brand">0x3ns</span>
+        <span class="footer-sep" aria-hidden="true">/</span>
+        <span>Security Projects &amp; Write-ups</span>
+      </div>
+      <a class="footer-link" href="https://github.com/0x3ns" target="_blank" rel="noopener noreferrer">
+        github.com/0x3ns
+      </a>
+    </div>
+  </footer>
+
+  <script type="module" src="../js/article.js"></script>
+</body>
+</html>
