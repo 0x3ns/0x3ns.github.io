@@ -11,61 +11,8 @@
 
 export const PROJECTS = [
   {
-    id: 'tshark-challenge-teamwork-directory',
-    code: '01',
-    status: 'in_progress',
-    domains: ['defensive', 'network'],
-    date: '2026-12',
-    source: 'TryHackMe · Network Forensics',
-    effort: {
-      en: '2 PCAP Investigations · Write-up in progress',
-      pt: '2 Investigações PCAP · Write-up em andamento',
-    },
-    title: {
-      en: 'TShark Challenge I: Teamwork & II: Directory',
-      pt: 'TShark Challenge I: Teamwork & II: Directory',
-    },
-    summary: {
-      en: 'Command-line packet forensics across two TryHackMe scenarios investigating suspicious network traffic, protocol artifacts, and directory activity using TShark.',
-      pt: 'Análise forense de pacotes via linha de comando em dois cenários do TryHackMe investigando tráfego suspeito, protocol artifacts e atividade de diretório com TShark.',
-    },
-    overview: {
-      en: 'Completed both TShark Challenge I (Teamwork) and TShark Challenge II (Directory) labs focused on rapid CLI-driven packet triage. The investigation covers filtering noisy captures, extracting transferred objects and credentials, pivoting across DNS/HTTP/SMB/directory flows, and reconstructing attacker actions purely from PCAP evidence.',
-      pt: 'Conclusão dos labs TShark Challenge I (Teamwork) e TShark Challenge II (Directory), focados em packet triage rápido via CLI. A investigação envolve filtrar capturas ruidosas, extrair objetos transferidos, pivotar entre fluxos DNS/HTTP/SMB/directory e reconstruir ações suspeitas exclusivamente a partir de evidências PCAP.',
-    },
-    socRelevance: {
-      en: 'In Tier 1/2 SOC workflows, analysts frequently need to validate IDS/NDR alerts directly against PCAPs on headless servers or jump hosts. Using TShark display filters and field extraction speeds up triage, IOC extraction, and false-positive elimination without relying on heavy GUI workflows.',
-      pt: 'Na rotina de SOC Tier 1/2, analistas frequentemente validam alertas de IDS/NDR direto em PCAPs via servidores headless ou jump hosts. Dominar display filters e extração de campos no TShark acelera o triage, extração de IOCs e descarte de falsos positivos sem depender de GUI.',
-    },
-    takeaways: {
-      en: [
-        'Structured CLI triage pipeline: capture statistics (-z), protocol hierarchy, conversations, and targeted display filters (-Y).',
-        'Field extraction (-T fields -e) to isolate IOCs, endpoints, user agents, and anomalous queries cleanly.',
-        'Correlating multi-protocol activity across network captures to establish incident timeline and scope.',
-        'Full walkthrough and reusable TShark filter cheat sheet currently being documented for this archive.',
-      ],
-      pt: [
-        'Pipeline estruturado de triage via CLI: estatísticas de captura (-z), protocol hierarchy, conversations e display filters (-Y).',
-        'Extração de campos (-T fields -e) para isolar IOCs, endpoints, user agents e consultas anômalas de forma limpa.',
-        'Correlação de atividade multi-protocolo em capturas de rede para reconstruir timeline e escopo do incidente.',
-        'Walkthrough completo e referência de filtros TShark atualmente sendo documentados para este arquivo.',
-      ],
-    },
-    tools: ['TShark', 'PCAP Analysis', 'Display Filters', 'Network Forensics', 'IOC Extraction'],
-    mitre: [
-      'T1071 · Application Layer Protocol',
-      'T1041 · Exfiltration Over C2 Channel',
-      'T1087 · Account / Directory Discovery',
-    ],
-    links: {
-      // Create ./posts/tshark-challenge.html, point `writeup` to it, and switch status to 'published'
-      writeup: '',
-      repo: '',
-    },
-  },
-  {
     id: 'windows-ad-basics',
-    code: '02',
+    code: '01',
     status: 'published',
     domains: ['offensive', 'defensive'],
     date: '2026-10',
